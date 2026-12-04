@@ -79,15 +79,34 @@ SHAP values are on the raw model's log-odds scale. Use them for the order and di
 
 ## 6. Dashboard
 
-Streamlit app with three pages:
+Streamlit app with four pages:
 
 1. **Portfolio overview:** borrowers, default rate, share per grade, default rate per grade.
 2. **Early warning list:** highest-risk borrowers with grade and top 3 risk reasons from SHAP.
 3. **Score a borrower:** form that returns PD, grade, and suggested action.
+4. **Model monitoring:** drift, ranking and calibration status per simulated month (section 7).
 
 PD is displayed with a 99% maximum, because isotonic calibration returns 1.0 for the top score bucket.
 
-## 7. How to run it
+## 7. Portfolio monitoring
+
+Answers "is the model still working?" on the dashboard page **Model monitoring**.
+
+> **The monthly batches are simulated.** The dataset has no dates, so each month is 5,000 borrowers resampled from the test set. Months 1 to 6 are stable, months 7 to 12 over-sample high-utilization borrowers, and months 10 to 12 also raise defaults. This shows that the checks react, not how a real portfolio behaves.
+
+| Check | Question | Amber / Red |
+|---|---|---|
+| PSI (shift in a distribution) vs validation set | Are applicants different? | 0.10 / 0.25 |
+| AUC drop vs test set | Can it still rank risk? | 0.02 / 0.05 |
+| Actual vs predicted defaults, in standard deviations | Are the PDs still right? | 2 / 3 |
+
+PSI limits are a common rule of thumb; the other limits are assumptions. In the simulation, PSI turns amber in month 8 and red in month 9, and calibration turns red in month 10 (month 12: 20.1% actual vs 13.8% predicted). AUC stays green because the injected default increase does not change how borrowers are ranked, so the action is recalibration rather than retraining.
+
+With a 2-year default window, real AUC and calibration results arrive late; PSI is available immediately.
+
+Rebuild the results (needs `data/clean/`): `python -m src.build_monitoring`. Tests: `python -m pytest tests` (install with `pip install pytest`).
+
+## 8. How to run it
 
 ```bash
 git clone https://github.com/archiesinaga/credit-risk-model.git
